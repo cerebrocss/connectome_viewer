@@ -1,76 +1,89 @@
-# Neurite App
+# Neurite
 
-这是一个独立的神经元可视化 App 仓库。GUI、打包脚本和运行时依赖都放在这个目录里，不再要求先进入上层 `connectome` 仓库才能启动。
+A standalone neuron visualization app for browsing SWC neurons and brain-region meshes on macOS.
 
-## 当前第一版能力
+<p align="center">
+  <img src="assets/splash.png" alt="Neurite splash" width="860">
+</p>
 
-- 批量选择或拖入 `.swc` 文件。
-- 拖入文件夹时自动递归寻找 `.swc`。
-- 在同一个 3D 画布里显示多个神经元。
-- 手动开关单个神经元。
-- 手动修改单个神经元颜色。
-- 搜索脑区 acronym 或 ID。
-- 同时显示多个脑区 OBJ。
-- 手动开关、删除、改脑区颜色和透明度。
+## What It Does
 
-投射终末上色还没有接进 GUI。下一步会把 `NeuronTree.terminaledges` 接到右侧脑区面板，做成一个独立显示模式。
+Neurite is a desktop viewer focused on practical neuron inspection:
 
-## 本地运行
+- Load one or many `.swc` files in the same 3D scene.
+- Drag in folders and recursively discover `.swc` files.
+- Toggle each neuron on or off independently.
+- Change each neuron's display color by hand.
+- Search brain regions by acronym or numeric ID.
+- Load multiple brain-region OBJ meshes together.
+- Adjust mesh visibility, color, and transparency interactively.
 
-先安装运行依赖：
+The current public version focuses on local viewing and manual inspection. Projection-terminal coloring is not wired into the GUI yet.
+
+## Quick Start
+
+Install the runtime dependencies:
 
 ```bash
 python -m pip install numpy matplotlib PyQt5 pynrrd vispy
 ```
 
-然后在当前目录运行：
+Run the app from this repository root:
 
 ```bash
 python connectome_viewer.py
 ```
 
-## 数据目录
+## Data Layout
 
-第一版默认读取这些本地资源：
+Neurite expects a local data directory shaped like this:
 
-- 脑区 OBJ：`data/local/allobj`
-- ontology：`data/local/misc/1.json`
-- SWC 默认打开位置：`data/local/swcdata`
+```text
+data/local/
+  allobj/
+  misc/
+  swcdata/
+```
 
-这些数据很大，不建议直接塞进仓库或软件包。更稳的做法是把数据单独放在本地，然后：
+Typical files used by the app:
 
-- 启动后在 App 里手动选择数据目录
-- 或者提前设置环境变量 `CONNECTOME_DATA_ROOT=/你的/data/local`
+- Brain meshes: `data/local/allobj`
+- Ontology: `data/local/misc/1.json`
+- Default SWC folder: `data/local/swcdata`
 
-## macOS 打包
+Large atlas and mesh data are intentionally not bundled into this repository. You can point the app to your local dataset in either of these ways:
 
-打包脚本在同一目录：
+- Choose the data folder inside the app
+- Set `CONNECTOME_DATA_ROOT=/path/to/data/local`
+
+## macOS Packaging
+
+Build the app bundle and DMG with:
 
 ```bash
 bash build_macos.sh
 ```
 
-它会尝试生成：
+This script tries to generate:
 
 - `dist/Neurite.app`
 - `dist/Neurite.dmg`
 
-正式发布给其他电脑时，后续还需要加 Developer ID 签名和 Apple notarization。
+For wider distribution on other Macs, Developer ID signing and notarization are still needed.
 
-## Icon
+## Repository Layout
 
-当前放了一个 SVG 源文件：`assets/icon_source.svg`，风格按 Neurite 的极简深色科技视觉做。
+- `connectome_viewer.py`: main PyQt application entrypoint
+- `src/neuronvis/`: local rendering and neuron-loading code used by the app
+- `assets/`: icon, splash, and packaging assets
+- `build_macos.sh`: PyInstaller-based macOS packaging script
 
-最终打包用的 macOS 图标应放在：
+## Roadmap
 
-```text
-assets/app.icns
-```
+- Add projection-terminal coloring in the GUI
+- Keep the standalone app path clean and easy to run
+- Improve app packaging for distribution outside the development machine
 
-有了 `app.icns` 后，`build_macos.sh` 会自动把它带进 `.app`。
+## License
 
-启动加载页使用：
-
-```text
-assets/splash.png
-```
+This project is released under the [MIT License](LICENSE).
