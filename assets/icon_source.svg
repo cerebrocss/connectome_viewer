@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="128" y1="80" x2="896" y2="944" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#020617"/>
+      <stop offset="1" stop-color="#070b22"/>
+    </linearGradient>
+    <linearGradient id="axon" x1="244" y1="648" x2="760" y2="284" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#19c7ff"/>
+      <stop offset="0.54" stop-color="#3378ff"/>
+      <stop offset="1" stop-color="#b45cff"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="224" fill="url(#bg)"/>
+  <circle cx="512" cy="512" r="318" fill="none" stroke="#3676ff" stroke-opacity=".16" stroke-width="18"/>
+  <g fill="none" stroke="url(#axon)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M512 471 C518 394 563 328 619 261" stroke-width="34"/>
+    <path d="M538 499 C620 481 681 430 748 389" stroke-width="34"/>
+    <path d="M543 543 C563 615 619 676 670 747" stroke-width="34"/>
+    <path d="M479 540 C425 598 333 614 261 671" stroke-width="34"/>
+    <path d="M471 494 C414 440 337 420 280 368" stroke-width="34"/>
+    <circle cx="512" cy="532" r="66" stroke-width="34"/>
+  </g>
+  <g fill="url(#axon)">
+    <circle cx="619" cy="261" r="29"/>
+    <circle cx="748" cy="389" r="29"/>
+    <circle cx="670" cy="747" r="29"/>
+    <circle cx="261" cy="671" r="29"/>
+    <circle cx="280" cy="368" r="29"/>
+  </g>
+</svg>
