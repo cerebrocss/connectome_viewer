@@ -5,12 +5,9 @@ import time
 from pathlib import Path
 import codecs
 import pandas as pd
-import inspect
 
-# CORRECTED: The import of swc_loader is removed from the top level to break the circular dependency.
-# It will be imported locally inside the functions that need it.
-# from ..core.swc_loader import NeuronTree 
-from ..utils import atlas
+DEFAULT_API_HOST_ENV_VAR = "NEURONVIS_API_HOST"
+DEFAULT_RAW_SWC_BASE_URL_ENV_VAR = "NEURONVIS_RAW_SWC_BASE_URL"
 
 # --- Helper function to get project root ---
 def get_project_root() -> Path:
@@ -18,14 +15,24 @@ def get_project_root() -> Path:
     return Path(__file__).resolve().parent.parent.parent.parent
 
 class IONData:
-    def __init__(self, ip='10.10.48.110'):
-        self.ip = ip
+    def __init__(self, ip=None, raw_swc_base_url=None):
+        self.ip = ip or os.environ.get(DEFAULT_API_HOST_ENV_VAR, "").strip()
+        self.raw_swc_base_url = (
+            raw_swc_base_url or os.environ.get(DEFAULT_RAW_SWC_BASE_URL_ENV_VAR, "").strip()
+        )
         # Use a robust method to define the resource path
         self.localResourcePath = get_project_root() / "resource"
         self.savepath = self.localResourcePath # For consistency
 
+    def _build_api_url(self, path):
+        if not self.ip:
+            raise RuntimeError(
+                f"Remote API host is not configured. Set {DEFAULT_API_HOST_ENV_VAR} first."
+            )
+        return f"http://{self.ip}{path}"
+
     def getSoma(self,sampleid):
-        url='http://'+self.ip+'/neuronbrowser/api/user/getSoma?fMOST_id='+str(sampleid)
+        url = self._build_api_url('/neuronbrowser/api/user/getSoma?fMOST_id=' + str(sampleid))
         res=requests.get(url) #返回一个消息实体
         while res.status_code!=200:
             print("try again")
@@ -35,9 +42,11 @@ class IONData:
 
     def getSampleInfo(self,fMOSTID=None,projectID=''):
         if fMOSTID==None and projectID!='':
-            url='http://'+self.ip+'/neuronbrowser/api/user/getSampleInfo?project_id='+projectID
+            url = self._build_api_url('/neuronbrowser/api/user/getSampleInfo?project_id=' + projectID)
         else:
-            url='http://'+self.ip+'/neuronbrowser/api/user/getSampleInfo?project_id='+projectID+'&fMOST_id='+fMOSTID
+            url = self._build_api_url(
+                '/neuronbrowser/api/user/getSampleInfo?project_id=' + projectID + '&fMOST_id=' + fMOSTID
+            )
 
         res=requests.get(url) #返回一个消息实体
         while res.status_code!=200:
@@ -47,7 +56,7 @@ class IONData:
         return  json.loads(res.text)
 
     def getNeuronListByProjectRegion(self,regionName):
-        url='http://'+self.ip+'/neuronbrowser/api/user/projectRegion?region='+regionName
+        url = self._build_api_url('/neuronbrowser/api/user/projectRegion?region=' + regionName)
         res=requests.get(url) #返回一个消息实体
         while res.status_code!=200:
             print("try again")
@@ -56,7 +65,7 @@ class IONData:
         return  json.loads(res.text)
 
     def getNeuronListByTerminalRegion(self,regionName):
-        url='http://'+self.ip+'/neuronbrowser/api/user/terminalRegion?region='+regionName
+        url = self._build_api_url('/neuronbrowser/api/user/terminalRegion?region=' + regionName)
         res=requests.get(url) #返回一个消息实体
         while res.status_code!=200:
             print("try again")
@@ -67,7 +76,7 @@ class IONData:
 
 #       fuzzy search
     def getNeuronListBySomaRegion(self,regionName,fuzzy=True): # fuzzy=True 模糊搜索
-        url='http://'+self.ip+'/neuronbrowser/api/user/neuronsBySoma?region='+regionName
+        url = self._build_api_url('/neuronbrowser/api/user/neuronsBySoma?region=' + regionName)
         res=requests.get(url) #返回一个消息实体
         while res.status_code!=200:
             print("try again")
@@ -114,7 +123,7 @@ class IONData:
         return df2.to_dict('records')
 
     def getNeuronListBySampleID(self,sampleid):
-        url='http://'+self.ip+'/neuronbrowser/api/user/selectNeurons?id='+sampleid
+        url = self._build_api_url('/neuronbrowser/api/user/selectNeurons?id=' + sampleid)
         res=requests.get(url) #返回一个消息实体
         while res.status_code!=200:
             print("try again")
@@ -136,8 +145,7 @@ class IONData:
         # Ensure the directory exists before downloading
         path.mkdir(parents=True, exist_ok=True)
         url = (
-            "http://" + self.ip +
-            "/neuronbrowser/api/user/neuronProperty?sampleid=" +
+            self._build_api_url("/neuronbrowser/api/user/neuronProperty?sampleid=") +
             sampleid + "&&neuronid=" + neuronid
         )
         res = requests.get(url)
@@ -257,7 +265,7 @@ class IONData:
             return file
         else:
             pathstr.mkdir(parents=True, exist_ok=True)
-            url='http://'+self.ip+'/neuronbrowser/swc?sampleid='+sampleid+'&&neuronid='+neuronid
+            url = self._build_api_url('/neuronbrowser/swc?sampleid=' + sampleid + '&&neuronid=' + neuronid)
             try:
                 res=requests.get(url, timeout=10)
                 res.raise_for_status() # Raises an exception for bad status codes
@@ -280,12 +288,24 @@ class IONData:
     def getRawNeuronTreeByID(self,sampleid,neuronid):
         from ..core.swc_loader import NeuronTree # Local import to break cycle
         nt=NeuronTree()
-        url='http://'+self.ip+'/neuronbrowser/swc?sampleid='+sampleid+'&&neuronid='+neuronid
+        url = self._build_api_url('/neuronbrowser/swc?sampleid=' + sampleid + '&&neuronid=' + neuronid)
         nt.readUrl(url)
         info = self.getSampleInfo(sampleid)
-        url = 'http://10.10.31.31/swc/newswc/'+info[0]['project_id']+'/'+sampleid+'/swc_raw/'+neuronid
-        filename = '../resource/swc_raw/'+sampleid+'/'+neuronid
-        self.downloadfile(url,filename)
+        if not self.raw_swc_base_url:
+            raise RuntimeError(
+                f"Raw SWC base URL is not configured. Set {DEFAULT_RAW_SWC_BASE_URL_ENV_VAR} first."
+            )
+        url = (
+            self.raw_swc_base_url.rstrip("/")
+            + "/"
+            + info[0]["project_id"]
+            + "/"
+            + sampleid
+            + "/swc_raw/"
+            + neuronid
+        )
+        filename = self.localResourcePath / "swc_raw" / sampleid / neuronid
+        self.downloadfile(url, filename)
         tree = NeuronTree()
         tree.readFile(filename)
         return tree
@@ -313,7 +333,7 @@ class IONData:
         return self.getFileFromServer('annotation.nrrd')
 
     def getFileFromServer(self,filename):
-        url='http://'+self.ip+'/neuronbrowser/api/user/getFile?filename='+filename
+        url = self._build_api_url('/neuronbrowser/api/user/getFile?filename=' + filename)
         
         cache_path = self.localResourcePath / "cache/public"
         cache_path.mkdir(parents=True, exist_ok=True)
@@ -326,7 +346,7 @@ class IONData:
             return self.downloadfile(url, filename=file_path)
 
     def getStructureMask(self,id):
-        url='http://'+self.ip+'/neuronbrowser/api/user/structureMask?id='+str(id)
+        url = self._build_api_url('/neuronbrowser/api/user/structureMask?id=' + str(id))
         
         cache_path = self.localResourcePath / "cache/structure"
         cache_path.mkdir(parents=True, exist_ok=True)
@@ -347,7 +367,7 @@ class IONData:
                 return False, str(e)
 
     def getStructureMask25(self,id):
-        url='http://'+self.ip+'/neuronbrowser/api/user/structureMask25?id='+str(id)
+        url = self._build_api_url('/neuronbrowser/api/user/structureMask25?id=' + str(id))
 
         cache_path = self.localResourcePath / "cache/structure25"
         cache_path.mkdir(parents=True, exist_ok=True)
@@ -367,38 +387,3 @@ class IONData:
                 print(f"Failed to download 25um structure mask for ID {id}: {e}")
                 return False, str(e)
 
-if __name__=="__main__":
-    from scipy.cluster.hierarchy import linkage ,fcluster,fclusterdata,dendrogram
-    from scipy import spatial
-
-    import numpy as np
-    from scipy.spatial import Delaunay
-    import matplotlib.pyplot as plt
-
-    iondata =IONData()
-    # neuronlist=iondata.getNeuronListBySampleID('000002')
-    # neuronlist=iondata.getNeuronListBySomaRegion('AI')
-    info = iondata.getSampleInfo('221043')
-    neuronlist=iondata.getNeuronListBySampleID('221043')
-    iondata.getNeuronByID(neuronlist[0]['sampleid'],neuronlist[0]['name'])
-    # print(AINeuronlist)
-    # terminalPAGNeuronlist=iondata.getNeuronListByTerminalRegion('PAG')
-    # projectPAGNeuronlist=iondata.getNeuronListByProjectRegion('SO')
-    # print(projectPAGNeuronlist)
-
-
-    # distance = spatial.distance.pdist(matData.astype(float))
-    # linkresult = linkage(distance,method='average',metric='euclidean')
-    # fcluster(linkresult,t=0.99,criterion='inconsistent',depth=2,R=None,monocrit=None)#这个需要先计算linkage，再出结果
-    # print(linkresult)
-    # dendrogram(linkresult,labels=prodf.columns[1:])
-    # plt.xticks(fontsize=12,rotation = 30, ha = 'right')
-    # plt.show()
-    # # g= sns.clustermap(prodf)
-    # swc = iondata.getNeuronByID('192106', '001.swc')
-    # pro = iondata.getNeuronPropertyByID('192106', '001.swc')
-    # iondata.getAnnotation()
-    # loader = NeuronTree()
-    # loader.readSWC(swc)
-    # print(pro)
-    pass

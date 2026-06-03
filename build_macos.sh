@@ -12,11 +12,9 @@ cd "$PROJECT_ROOT"
 python -m pip install \
   numpy \
   matplotlib \
-  pandas \
   PyQt5 \
   pynrrd \
   pyinstaller \
-  requests \
   vispy
 
 ICON_ARGS=()

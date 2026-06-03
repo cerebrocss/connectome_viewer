@@ -35,7 +35,6 @@ PROJECT_ROOT = os.path.abspath(os.path.join(CURRENT_FILE_PATH, "../../../"))
 # the correct way is to use a relative import.
 # The previous try-except block was causing issues and is not necessary
 # now that the project structure is clean.
-from . import data_io
 
 
 DEFAULT_ONTOLOGY_ENV_VAR = "NEURONVIS_ONTOLOGY_PATH"
@@ -599,6 +598,8 @@ class BrainRegion:
 		Uses data_io module to get the structure mask and loads the NRRD file.
 		The 3D volume data is stored in self.readdata.
 		"""
+		from . import data_io
+
 		iondata = data_io.IONData()
 		
 		# Only load data if it hasn't been loaded already

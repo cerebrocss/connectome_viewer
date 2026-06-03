@@ -20,7 +20,7 @@
 先安装运行依赖：
 
 ```bash
-python -m pip install numpy matplotlib pandas PyQt5 pynrrd requests vispy
+python -m pip install numpy matplotlib PyQt5 pynrrd vispy
 ```
 
 然后在当前目录运行：
